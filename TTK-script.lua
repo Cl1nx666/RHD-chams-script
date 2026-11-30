@@ -1,6 +1,5 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
 local chamsEnabled = false
@@ -219,10 +218,15 @@ for i, col in ipairs(colors) do
     cBtn.MouseButton1Click:Connect(function()
         currentColor = col
         for character, list in pairs(activeChams) do
-            for _, h in ipairs(list) do
-                if h and h.Parent then 
-                    h.OutlineColor = currentColor
-                    h.FillColor = currentColor
+            for _, obj in ipairs(list) do
+                if obj and obj.Parent then 
+                    if obj:IsA("Highlight") then
+                        obj.OutlineColor = currentColor
+                        obj.FillColor = currentColor
+                    elseif obj:IsA("SelectionBox") then
+                        obj.Color3 = currentColor
+                        obj.SurfaceColor3 = currentColor
+                    end
                 end
             end
         end
@@ -279,8 +283,8 @@ switchTab("functions")
 local function clearChams(character)
     local list = activeChams[character]
     if list then
-        for _, h in ipairs(list) do
-            if h and h.Parent then h:Destroy() end
+        for _, obj in ipairs(list) do
+            if obj and obj.Parent then obj:Destroy() end
         end
         activeChams[character] = nil
     end
@@ -299,7 +303,15 @@ local function applyChams(character)
     highlight.Adornee = character
     highlight.Parent = workspace.CurrentCamera
 
-    activeChams[character] = { highlight }
+    local box = Instance.new("SelectionBox")
+    box.Adornee = character
+    box.Color3 = currentColor
+    box.LineThickness = 0.05
+    box.SurfaceTransparency = 0.6
+    box.SurfaceColor3 = currentColor
+    box.Parent = workspace.CurrentCamera
+
+    activeChams[character] = { highlight, box }
 end
 
 task.spawn(function()
