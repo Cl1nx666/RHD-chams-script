@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
 local chamsEnabled = false
@@ -294,45 +295,25 @@ local function applyChams(character)
     highlight.FillColor = currentColor
     highlight.FillTransparency = 0.5
     highlight.OutlineColor = currentColor
-    highlight.OutlineTransparency = 1
+    highlight.OutlineTransparency = 0
     highlight.Adornee = character
-    highlight.Parent = character
+    highlight.Parent = workspace.CurrentCamera
 
     activeChams[character] = { highlight }
 end
 
-local function refreshAll()
-    if chamsEnabled then
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer and player.Character then
-                applyChams(player.Character)
+task.spawn(function()
+    while task.wait(1) do
+        if chamsEnabled then
+            for _, player in ipairs(Players:GetPlayers()) do
+                if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Humanoid") then
+                    if not activeChams[player.Character] or not activeChams[player.Character][1].Parent then
+                        applyChams(player.Character)
+                    end
+                end
             end
         end
-    else
-        for character in pairs(activeChams) do
-            clearChams(character)
-        end
     end
-end
-
-local function onCharacterAdded(player, character)
-    if player == LocalPlayer then return end
-    character:WaitForChild("Humanoid", 5)
-    task.wait(0.3)
-    if chamsEnabled then applyChams(character) end
-end
-
-local function onPlayerAdded(player)
-    if player == LocalPlayer then return end
-    player.CharacterAdded:Connect(function(char) onCharacterAdded(player, char) end)
-    if player.Character and chamsEnabled then applyChams(player.Character) end
-end
-
-for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
-Players.PlayerAdded:Connect(onPlayerAdded)
-
-Players.PlayerRemoving:Connect(function(player)
-    if player.Character then clearChams(player.Character) end
 end)
 
 toggleChamsBtn.MouseButton1Click:Connect(function()
@@ -341,12 +322,19 @@ toggleChamsBtn.MouseButton1Click:Connect(function()
         toggleChamsBtn.Text = "Chams Enabled"
         toggleChamsBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
         toggleStroke.Color = Color3.fromRGB(0, 150, 255)
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                applyChams(player.Character)
+            end
+        end
     else
         toggleChamsBtn.Text = "Enable Chams"
         toggleChamsBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
         toggleStroke.Color = Color3.fromRGB(45, 45, 55)
+        for character, _ in pairs(activeChams) do
+            clearChams(character)
+        end
     end
-    refreshAll()
 end)
 
 local draggingWindow = false
