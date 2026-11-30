@@ -12,12 +12,14 @@ screenGui.ResetOnSpawn = false
 screenGui.IgnoreGuiInset = true
 screenGui.DisplayOrder = 999999 
 
-local success, coreGui = pcall(function() return game:GetService("CoreGui") end)
-if success and coreGui then
-    screenGui.Parent = coreGui
-else
-    screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+local guiParent = LocalPlayer:WaitForChild("PlayerGui")
+if gethui then
+    guiParent = gethui()
+elseif syn and syn.protect_gui then
+    syn.protect_gui(screenGui)
+    guiParent = game:GetService("CoreGui")
 end
+screenGui.Parent = guiParent
 
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
@@ -273,11 +275,6 @@ functionsTab.MouseButton1Click:Connect(function() switchTab("functions") end)
 creditsTab.MouseButton1Click:Connect(function() switchTab("credits") end)
 switchTab("functions")
 
-local function isEnemy(player)
-    if not LocalPlayer.Team or not player.Team then return true end
-    return player.Team ~= LocalPlayer.Team
-end
-
 local function clearChams(character)
     local list = activeChams[character]
     if list then
@@ -292,15 +289,12 @@ local function applyChams(character)
     if not character or not character.Parent then return end
     if activeChams[character] then return end
     
-    local player = Players:GetPlayerFromCharacter(character)
-    if player and not isEnemy(player) then return end
-
     local highlight = Instance.new("Highlight")
     highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
     highlight.FillColor = currentColor
-    highlight.FillTransparency = 0.85
+    highlight.FillTransparency = 0.5
     highlight.OutlineColor = currentColor
-    highlight.OutlineTransparency = 0
+    highlight.OutlineTransparency = 1
     highlight.Adornee = character
     highlight.Parent = character
 
@@ -310,7 +304,7 @@ end
 local function refreshAll()
     if chamsEnabled then
         for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer and player.Character and isEnemy(player) then
+            if player ~= LocalPlayer and player.Character then
                 applyChams(player.Character)
             end
         end
@@ -325,13 +319,13 @@ local function onCharacterAdded(player, character)
     if player == LocalPlayer then return end
     character:WaitForChild("Humanoid", 5)
     task.wait(0.3)
-    if chamsEnabled and isEnemy(player) then applyChams(character) end
+    if chamsEnabled then applyChams(character) end
 end
 
 local function onPlayerAdded(player)
     if player == LocalPlayer then return end
     player.CharacterAdded:Connect(function(char) onCharacterAdded(player, char) end)
-    if player.Character and chamsEnabled and isEnemy(player) then applyChams(player.Character) end
+    if player.Character and chamsEnabled then applyChams(player.Character) end
 end
 
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
