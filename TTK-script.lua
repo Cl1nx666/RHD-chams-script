@@ -1,6 +1,5 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 
 local chamsEnabled = false
@@ -11,18 +10,14 @@ local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ChamsGui"
 screenGui.ResetOnSpawn = false
 screenGui.IgnoreGuiInset = true
-screenGui.DisplayOrder = 2147483647 
+screenGui.DisplayOrder = 999999 
 
-local guiParent = LocalPlayer:WaitForChild("PlayerGui")
-if gethui then
-    guiParent = gethui()
-elseif syn and syn.protect_gui then
-    syn.protect_gui(screenGui)
-    guiParent = game:GetService("CoreGui")
+local success, coreGui = pcall(function() return game:GetService("CoreGui") end)
+if success and coreGui then
+    screenGui.Parent = coreGui
 else
-    pcall(function() guiParent = game:GetService("CoreGui") end)
+    screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 end
-screenGui.Parent = guiParent
 
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
@@ -76,13 +71,6 @@ local closeCorner = Instance.new("UICorner")
 closeCorner.CornerRadius = UDim.new(1, 0)
 closeCorner.Parent = closeButton
 
-closeButton.MouseEnter:Connect(function()
-    TweenService:Create(closeButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 60, 60), TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-end)
-closeButton.MouseLeave:Connect(function()
-    TweenService:Create(closeButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 36), TextColor3 = Color3.fromRGB(160, 160, 170)}):Play()
-end)
-
 local tabBar = Instance.new("Frame")
 tabBar.Size = UDim2.new(0, 120, 1, -60)
 tabBar.Position = UDim2.new(0, 16, 0, 50)
@@ -134,17 +122,6 @@ local function makeTabButton(text, order)
     local indCorner = Instance.new("UICorner")
     indCorner.CornerRadius = UDim.new(1, 0)
     indCorner.Parent = indicator
-
-    btn.MouseEnter:Connect(function()
-        if btn.TextColor3 ~= Color3.fromRGB(255, 255, 255) then
-            TweenService:Create(btn, TweenInfo.new(0.2), {TextColor3 = Color3.fromRGB(200, 200, 210)}):Play()
-        end
-    end)
-    btn.MouseLeave:Connect(function()
-        if btn.TextColor3 ~= Color3.fromRGB(255, 255, 255) then
-            TweenService:Create(btn, TweenInfo.new(0.2), {TextColor3 = Color3.fromRGB(140, 140, 150)}):Play()
-        end
-    end)
 
     return btn
 end
@@ -236,13 +213,6 @@ for i, col in ipairs(colors) do
     stroke.Transparency = 0.5
     stroke.Parent = cBtn
     
-    cBtn.MouseEnter:Connect(function()
-        TweenService:Create(stroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(255, 255, 255), Transparency = 0}):Play()
-    end)
-    cBtn.MouseLeave:Connect(function()
-        TweenService:Create(stroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(0, 0, 0), Transparency = 0.5}):Play()
-    end)
-    
     cBtn.MouseButton1Click:Connect(function()
         currentColor = col
         for character, list in pairs(activeChams) do
@@ -304,9 +274,7 @@ creditsTab.MouseButton1Click:Connect(function() switchTab("credits") end)
 switchTab("functions")
 
 local function isEnemy(player)
-    if not LocalPlayer.Team or not player.Team then
-        return true 
-    end
+    if not LocalPlayer.Team or not player.Team then return true end
     return player.Team ~= LocalPlayer.Team
 end
 
@@ -325,9 +293,7 @@ local function applyChams(character)
     if activeChams[character] then return end
     
     local player = Players:GetPlayerFromCharacter(character)
-    if player and not isEnemy(player) then 
-        return 
-    end
+    if player and not isEnemy(player) then return end
 
     local highlight = Instance.new("Highlight")
     highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
@@ -348,12 +314,6 @@ local function refreshAll()
                 applyChams(player.Character)
             end
         end
-        for character in pairs(activeChams) do
-            local player = Players:GetPlayerFromCharacter(character)
-            if player and not isEnemy(player) then
-                clearChams(character)
-            end
-        end
     else
         for character in pairs(activeChams) do
             clearChams(character)
@@ -363,20 +323,15 @@ end
 
 local function onCharacterAdded(player, character)
     if player == LocalPlayer then return end
-    if activeChams[character] then clearChams(character) end
     character:WaitForChild("Humanoid", 5)
     task.wait(0.3)
-    if chamsEnabled and isEnemy(player) then 
-        applyChams(character) 
-    end
+    if chamsEnabled and isEnemy(player) then applyChams(character) end
 end
 
 local function onPlayerAdded(player)
     if player == LocalPlayer then return end
     player.CharacterAdded:Connect(function(char) onCharacterAdded(player, char) end)
-    if player.Character and chamsEnabled and isEnemy(player) then 
-        applyChams(player.Character) 
-    end
+    if player.Character and chamsEnabled and isEnemy(player) then applyChams(player.Character) end
 end
 
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
@@ -390,27 +345,14 @@ toggleChamsBtn.MouseButton1Click:Connect(function()
     chamsEnabled = not chamsEnabled
     if chamsEnabled then
         toggleChamsBtn.Text = "Chams Enabled"
-        toggleChamsBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        TweenService:Create(toggleChamsBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 150, 255)}):Play()
-        TweenService:Create(toggleStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(0, 150, 255)}):Play()
+        toggleChamsBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+        toggleStroke.Color = Color3.fromRGB(0, 150, 255)
     else
         toggleChamsBtn.Text = "Enable Chams"
-        toggleChamsBtn.TextColor3 = Color3.fromRGB(220, 220, 230)
-        TweenService:Create(toggleChamsBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 36)}):Play()
-        TweenService:Create(toggleStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(45, 45, 55)}):Play()
+        toggleChamsBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+        toggleStroke.Color = Color3.fromRGB(45, 45, 55)
     end
     refreshAll()
-end)
-
-toggleChamsBtn.MouseEnter:Connect(function()
-    if not chamsEnabled then
-        TweenService:Create(toggleChamsBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(40, 40, 48)}):Play()
-    end
-end)
-toggleChamsBtn.MouseLeave:Connect(function()
-    if not chamsEnabled then
-        TweenService:Create(toggleChamsBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 36)}):Play()
-    end
 end)
 
 local draggingWindow = false
